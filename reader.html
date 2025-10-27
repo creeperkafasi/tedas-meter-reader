@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TEDAŞ Electronic Electricity Meter - OBIS Data Parser</title>
+    <style>
+        /* Catppuccin Latte (Light) Theme */
+        :root[data-theme="light"] {
+            --rosewater: #dc8a78;
+            --flamingo: #dd7878;
+            --pink: #ea76cb;
+            --mauve: #8839ef;
+            --red: #d20f39;
+            --maroon: #e64553;
+            --peach: #fe640b;
+            --yellow: #df8e1d;
+            --green: #40a02b;
+            --teal: #179299;
+            --sky: #04a5e5;
+            --sapphire: #209fb5;
+            --blue: #1e66f5;
+            --lavender: #7287fd;
+            --text: #4c4f69;
+            --subtext1: #5c5f77;
+            --subtext0: #6c6f85;
+            --overlay2: #7c7f93;
+            --overlay1: #8c8fa1;
+            --overlay0: #9ca0b0;
+            --surface2: #acb0be;
+            --surface1: #bcc0cc;
+            --surface0: #ccd0da;
+            --base: #eff1f5;
+            --mantle: #e6e9ef;
+            --crust: #dce0e8;
+        }
+        
+        /* Catppuccin Mocha (Dark) Theme */
+        :root[data-theme="dark"], :root {
+            --rosewater: #f5e0dc;
+            --flamingo: #f2cdcd;
+            --pink: #f5c2e7;
+            --mauve: #cba6f7;
+            --red: #f38ba8;
+            --maroon: #eba0ac;
+            --peach: #fab387;
+            --yellow: #f9e2af;
+            --green: #a6e3a1;
+            --teal: #94e2d5;
+            --sky: #89dceb;
+            --sapphire: #74c7ec;
+            --blue: #89b4fa;
+            --lavender: #b4befe;
+            --text: #cdd6f4;
+            --subtext1: #bac2de;
+            --subtext0: #a6adc8;
+            --overlay2: #9399b2;
+            --overlay1: #7f849c;
+            --overlay0: #6c7086;
+            --surface2: #585b70;
+            --surface1: #45475a;
+            --surface0: #313244;
+            --base: #1e1e2e;
+            --mantle: #181825;
+            --crust: #11111b;
+        }
+        
+        :root {
+            --primary-color: var(--blue);
+            --secondary-color: var(--sapphire);
+            --accent-color: var(--peach);
+            --light-color: var(--surface0);
+            --dark-color: var(--text);
+            --success-color: var(--green);
+            --warning-color: var(--yellow);
+            --danger-color: var(--red);
+            --border-radius: 8px;
+            --box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--base);
+            color: var(--text);
+            line-height: 1.6;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--blue), var(--sapphire));
+            color: var(--crust);
+            padding: 15px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .logo span {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-left: 10px;
+        }
+        
+        .card {
+            background-color: var(--mantle);
+            border: 1px solid var(--surface0);
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--surface0);
+        }
+        
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 8px 16px;
+            background-color: var(--primary-color);
+            color: var(--crust);
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background-color 0.3s;
+        }
+        
+        .btn:hover {
+            background-color: var(--secondary-color);
+        }
+        
+        .btn-success {
+            background-color: var(--success-color);
+        }
+        
+        .btn-success:hover {
+            background-color: var(--teal);
+        }
+        
+        .btn-warning {
+            background-color: var(--warning-color);
+            color: var(--crust);
+        }
+        
+        .btn-warning:hover {
+            background-color: var(--peach);
+        }
+        
+        .btn-danger {
+            background-color: var(--danger-color);
+        }
+        
+        .btn-danger:hover {
+            background-color: var(--maroon);
+        }
+        
+        .upload-area {
+            border: 2px dashed var(--surface1);
+            border-radius: var(--border-radius);
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: border-color 0.3s;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--primary-color);
+        }
+        
+        .upload-area.dragover {
+            border-color: var(--primary-color);
+            background-color: var(--surface0);
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .file-label {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: var(--primary-color);
+            color: var(--crust);
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            margin-bottom: 15px;
+            transition: background-color 0.3s ease;
+        }
+        
+        .file-label:hover {
+            background-color: var(--secondary-color);
+        }
+        
+        .file-info {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: var(--subtext0);
+        }
+        
+        .data-section {
+            display: none;
+        }
+        
+        .meter-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .info-label {
+            font-size: 0.8rem;
+            color: var(--subtext0);
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--surface0);
+            margin-bottom: 15px;
+            overflow-x: auto;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+        
+        .tab.active {
+            border-bottom-color: var(--primary-color);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        
+        .data-table th, .data-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--surface0);
+        }
+        
+        .data-table th {
+            background-color: var(--surface0);
+            font-weight: 600;
+            color: var(--primary-color);
+            position: sticky;
+            top: 0;
+        }
+        
+        .data-table tr:hover {
+            background-color: var(--surface0);
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        
+        .status-ok {
+            background-color: var(--success-color);
+        }
+        
+        .status-warning {
+            background-color: var(--warning-color);
+        }
+        
+        .status-error {
+            background-color: var(--danger-color);
+        }
+        
+        .alert {
+            padding: 12px 15px;
+            border-radius: var(--border-radius);
+            margin-bottom: 15px;
+            display: none;
+        }
+        
+        .alert-success {
+            background-color: var(--surface0);
+            border: 1px solid var(--success-color);
+            color: var(--green);
+        }
+        
+        .alert-error {
+            background-color: var(--surface0);
+            border: 1px solid var(--danger-color);
+            color: var(--red);
+        }
+        
+        .icon {
+            margin-right: 5px;
+        }
+        
+        .progress-bar {
+            height: 6px;
+            background-color: var(--surface0);
+            border-radius: 3px;
+            margin-top: 10px;
+            overflow: hidden;
+            display: none;
+        }
+        
+        .progress {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .search-box {
+            margin-bottom: 15px;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid var(--surface0);
+            background-color: var(--surface0);
+            color: var(--text);
+            border-radius: var(--border-radius);
+            font-size: 0.9rem;
+            transition: border-color 0.3s ease, background-color 0.3s ease;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+        
+        .data-count {
+            font-size: 0.8rem;
+            color: var(--subtext0);
+            margin-top: 5px;
+        }
+        
+        .export-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .theme-toggle {
+            background-color: var(--surface0);
+            color: var(--text);
+            border: 2px solid var(--surface1);
+            padding: 8px 16px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+        
+        .theme-toggle:hover {
+            background-color: var(--surface1);
+            border-color: var(--primary-color);
+        }
+        
+        .theme-icon {
+            font-size: 1.2rem;
+        }
+        
+        footer {
+            background-color: var(--mantle);
+            color: var(--subtext0);
+            text-align: center;
+            padding: 20px;
+            margin-top: 40px;
+            border-top: 1px solid var(--surface0);
+            font-size: 0.9rem;
+        }
+        
+        footer a {
+            color: var(--lavender);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        
+        footer a:hover {
+            color: var(--mauve);
+        }
+        
+        @media (max-width: 768px) {
+            .meter-info {
+                grid-template-columns: 1fr;
+            }
+            
+            .tabs {
+                flex-wrap: wrap;
+            }
+            
+            .tab {
+                flex: 1;
+                min-width: 120px;
+                text-align: center;
+            }
+            
+            .data-table {
+                font-size: 0.8rem;
+            }
+            
+            .data-table th, .data-table td {
+                padding: 8px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <h1>TEDAŞ Electronic Electricity Meter</h1>
+                    <span>OBIS Data Parser</span>
+                </div>
+                <div class="header-actions">
+                    <button id="themeToggle" class="theme-toggle">
+                        <span class="theme-icon">🌙</span>
+                        <span class="theme-text">Dark</span>
+                    </button>
+                    <button id="helpBtn" class="btn btn-warning">Help</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="alert alert-success" id="successAlert">
+            <span class="icon">✓</span> File successfully uploaded and parsed!
+        </div>
+        
+        <div class="alert alert-error" id="errorAlert">
+            <span class="icon">✗</span> <span id="errorMessage">Error processing file</span>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Upload OBIS Data File</div>
+            </div>
+            <div class="upload-area" id="uploadArea">
+                <input type="file" id="fileInput" class="file-input" accept=".txt,.csv,.log">
+                <label for="fileInput" class="file-label">Choose OBIS Data File</label>
+                <p>or drag and drop your file here</p>
+                <div class="file-info" id="fileInfo">No file selected</div>
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress" id="progress"></div>
+                </div>
+            </div>
+            <div class="upload-actions">
+                <button id="parseBtn" class="btn btn-success" disabled>Parse Data</button>
+                <button id="resetBtn" class="btn btn-danger">Reset</button>
+            </div>
+        </div>
+
+        <div class="data-section" id="dataSection">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Meter Information</div>
+                    <div class="export-options">
+                        <button id="exportCsv" class="btn btn-warning">Export CSV</button>
+                        <button id="exportJson" class="btn btn-warning">Export JSON</button>
+                    </div>
+                </div>
+                <div class="meter-info">
+                    <div class="info-item">
+                        <span class="info-label">Serial Number</span>
+                        <span class="info-value" id="serialNumber">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Meter Type</span>
+                        <span class="info-value" id="meterType">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Program Version</span>
+                        <span class="info-value" id="programVersion">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Manufacturing Date</span>
+                        <span class="info-value" id="manufacturingDate">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Calibration Date</span>
+                        <span class="info-value" id="calibrationDate">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Status</span>
+                        <span class="info-value"><span class="status-indicator status-ok"></span> Active</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">OBIS Data</div>
+                </div>
+                <div class="tabs">
+                    <div class="tab active" data-tab="energy">Energy Data</div>
+                    <div class="tab" data-tab="demand">Demand Data</div>
+                    <div class="tab" data-tab="events">Events & Alarms</div>
+                    <div class="tab" data-tab="powerLoss">Power Loss</div>
+                    <div class="tab" data-tab="voltage">Voltage & Current</div>
+                    <div class="tab" data-tab="raw">Raw Data</div>
+                </div>
+                
+                <div class="tab-content active" id="energyTab">
+                    <div class="search-box">
+                        <input type="text" class="search-input" id="energySearch" placeholder="Search energy data...">
+                        <div class="data-count" id="energyCount"></div>
+                    </div>
+                    <div style="max-height: 500px; overflow-y: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>OBIS Code</th>
+                                    <th>Description</th>
+                                    <th>Value</th>
+                                    <th>Unit</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="energyData">
+                                <!-- Energy data will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="demandTab">
+                    <div class="search-box">
+                        <input type="text" class="search-input" id="demandSearch" placeholder="Search demand data...">
+                        <div class="data-count" id="demandCount"></div>
+                    </div>
+                    <div style="max-height: 500px; overflow-y: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>OBIS Code</th>
+                                    <th>Description</th>
+                                    <th>Value</th>
+                                    <th>Unit</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="demandData">
+                                <!-- Demand data will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="eventsTab">
+                    <div class="search-box">
+                        <input type="text" class="search-input" id="eventsSearch" placeholder="Search events...">
+                        <div class="data-count" id="eventsCount"></div>
+                    </div>
+                    <div style="max-height: 500px; overflow-y: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Event Type</th>
+                                    <th>Description</th>
+                                    <th>Start Time</th>
+                                    <th>End Time</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="eventsData">
+                                <!-- Events data will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="powerLossTab">
+                    <div class="search-box">
+                        <input type="text" class="search-input" id="powerLossSearch" placeholder="Search power loss events...">
+                        <div class="data-count" id="powerLossCount"></div>
+                    </div>
+                    <div style="max-height: 500px; overflow-y: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Event ID</th>
+                                    <th>Description</th>
+                                    <th>Phase</th>
+                                    <th>Start Time</th>
+                                    <th>End Time</th>
+                                    <th>Duration</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="powerLossData">
+                                <!-- Power loss data will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="voltageTab">
+                    <div class="search-box">
+                        <input type="text" class="search-input" id="voltageSearch" placeholder="Search voltage/current data...">
+                        <div class="data-count" id="voltageCount"></div>
+                    </div>
+                    <div style="max-height: 500px; overflow-y: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Parameter</th>
+                                    <th>Phase L1</th>
+                                    <th>Phase L2</th>
+                                    <th>Phase L3</th>
+                                    <th>Unit</th>
+                                </tr>
+                            </thead>
+                            <tbody id="voltageData">
+                                <!-- Voltage/Current data will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="rawTab">
+                    <div class="search-box">
+                        <input type="text" class="search-input" id="rawSearch" placeholder="Search raw data...">
+                        <div class="data-count" id="rawCount"></div>
+                    </div>
+                    <div style="max-height: 500px; overflow-y: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>OBIS Code</th>
+                                    <th>Raw Value</th>
+                                    <th>Parsed Value</th>
+                                    <th>Unit</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rawData">
+                                <!-- Raw data will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme toggle functionality
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = themeToggle.querySelector('.theme-icon');
+        const themeText = themeToggle.querySelector('.theme-text');
+        const root = document.documentElement;
+        
+        // Check for saved theme preference or default to 'dark'
+        const currentTheme = localStorage.getItem('theme') || 'dark';
+        root.setAttribute('data-theme', currentTheme);
+        updateThemeButton(currentTheme);
+        
+        themeToggle.addEventListener('click', function() {
+            const newTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            root.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeButton(newTheme);
+        });
+        
+        function updateThemeButton(theme) {
+            if (theme === 'dark') {
+                themeIcon.textContent = '🌙';
+                themeText.textContent = 'Dark';
+            } else {
+                themeIcon.textContent = '☀️';
+                themeText.textContent = 'Light';
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM elements
+            const fileInput = document.getElementById('fileInput');
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInfo = document.getElementById('fileInfo');
+            const parseBtn = document.getElementById('parseBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const dataSection = document.getElementById('dataSection');
+            const successAlert = document.getElementById('successAlert');
+            const errorAlert = document.getElementById('errorAlert');
+            const errorMessage = document.getElementById('errorMessage');
+            const progressBar = document.getElementById('progressBar');
+            const progress = document.getElementById('progress');
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+            const exportCsvBtn = document.getElementById('exportCsv');
+            const exportJsonBtn = document.getElementById('exportJson');
+            
+            // Search inputs
+            const energySearch = document.getElementById('energySearch');
+            const demandSearch = document.getElementById('demandSearch');
+            const eventsSearch = document.getElementById('eventsSearch');
+            const powerLossSearch = document.getElementById('powerLossSearch');
+            const voltageSearch = document.getElementById('voltageSearch');
+            const rawSearch = document.getElementById('rawSearch');
+            
+            // Data containers
+            let parsedData = {
+                meterInfo: {},
+                energyData: [],
+                demandData: [],
+                eventsData: [],
+                powerLossData: [],
+                voltageData: [],
+                rawData: []
+            };
+
+            // OBIS code mappings based on TEDAŞ specification
+            const obisMappings = {
+                // Serial number and identification
+                "0.0.0": { description: "Serial Number", category: "meterInfo", key: "serialNumber" },
+                "0.2.0": { description: "Program Version", category: "meterInfo", key: "programVersion" },
+                "96.1.3": { description: "Manufacturing Date", category: "meterInfo", key: "manufacturingDate" },
+                "96.2.5": { description: "Calibration Date", category: "meterInfo", key: "calibrationDate" },
+                
+                // Date and time
+                "0.9.1": { description: "Meter Time", category: "meterInfo", key: "meterTime" },
+                "0.9.2": { description: "Meter Date", category: "meterInfo", key: "meterDate" },
+                "0.9.5": { description: "Day of Week", category: "meterInfo" },
+                
+                // Active energy (positive direction)
+                "1.8.0": { description: "Total Active Energy (+)", category: "energy", unit: "kWh" },
+                "1.8.1": { description: "T1 Tariff Active Energy (+)", category: "energy", unit: "kWh" },
+                "1.8.2": { description: "T2 Tariff Active Energy (+)", category: "energy", unit: "kWh" },
+                "1.8.3": { description: "T3 Tariff Active Energy (+)", category: "energy", unit: "kWh" },
+                "1.8.4": { description: "T4 Tariff Active Energy (+)", category: "energy", unit: "kWh" },
+                
+                // Active energy (negative direction)
+                "2.8.0": { description: "Total Active Energy (-)", category: "energy", unit: "kWh" },
+                "2.8.1": { description: "T1 Tariff Active Energy (-)", category: "energy", unit: "kWh" },
+                "2.8.2": { description: "T2 Tariff Active Energy (-)", category: "energy", unit: "kWh" },
+                "2.8.3": { description: "T3 Tariff Active Energy (-)", category: "energy", unit: "kWh" },
+                "2.8.4": { description: "T4 Tariff Active Energy (-)", category: "energy", unit: "kWh" },
+                
+                // Reactive energy
+                "5.8.0": { description: "Inductive Reactive Energy (+)", category: "energy", unit: "kVARh" },
+                "6.8.0": { description: "Capacitive Reactive Energy (+)", category: "energy", unit: "kVARh" },
+                "7.8.0": { description: "Inductive Reactive Energy (-)", category: "energy", unit: "kVARh" },
+                "8.8.0": { description: "Capacitive Reactive Energy (-)", category: "energy", unit: "kVARh" },
+                
+                // Maximum demand
+                "1.6.0": { description: "Maximum Active Power Demand (+)", category: "demand", unit: "kW" },
+                "2.6.0": { description: "Maximum Active Power Demand (-)", category: "demand", unit: "kW" },
+                
+                // Voltage and current measurements
+                "32.7.0": { description: "Voltage RMS L1", category: "voltage", unit: "V" },
+                "52.7.0": { description: "Voltage RMS L2", category: "voltage", unit: "V" },
+                "72.7.0": { description: "Voltage RMS L3", category: "voltage", unit: "V" },
+                "31.7.0": { description: "Current RMS L1", category: "voltage", unit: "A" },
+                "51.7.0": { description: "Current RMS L2", category: "voltage", unit: "A" },
+                "71.7.0": { description: "Current RMS L3", category: "voltage", unit: "A" },
+                "14.7.0": { description: "Frequency", category: "voltage", unit: "Hz" },
+                
+                // Power factor
+                "33.7.0": { description: "Power Factor L1", category: "voltage", unit: "" },
+                "53.7.0": { description: "Power Factor L2", category: "voltage", unit: "" },
+                "73.7.0": { description: "Power Factor L3", category: "voltage", unit: "" },
+                
+                // Measurement periods
+                "0.8.0": { description: "Maximum Demand Period", category: "meterInfo", unit: "min" },
+                "0.8.4": { description: "Load Profile Period", category: "meterInfo", unit: "min" },
+                
+                // Battery status
+                "96.6.1": { description: "Battery Status", category: "events" },
+                
+                // Relay and load limiting
+                "96.3.10": { description: "Energy Cut-Off Relay Status", category: "meterInfo" },
+                "96.3.12": { description: "Load Limiting Threshold", category: "meterInfo", unit: "kW" },
+                "96.3.13": { description: "Load Limiting Control Period", category: "meterInfo", unit: "min" },
+                
+                // Tariff information
+                "96.2.2": { description: "Tariff Change Date", category: "events" },
+                "96.50": { description: "Tariff Times Weekday", category: "meterInfo" },
+                "96.51": { description: "Tariff Times Saturday", category: "meterInfo" },
+                "96.52": { description: "Tariff Times Sunday", category: "meterInfo" },
+                "96.60": { description: "Tariff Periods Weekday", category: "meterInfo" },
+                "96.61": { description: "Tariff Periods Saturday", category: "meterInfo" },
+                "96.62": { description: "Tariff Periods Sunday", category: "meterInfo" },
+                
+                // Demand reset
+                "0.1.0": { description: "Demand Reset Count", category: "events" },
+                "0.1.2": { description: "Demand Reset Date/Time", category: "events" },
+                
+                // Daylight saving time
+                "96.90.0": { description: "DST Status", category: "meterInfo" },
+                "96.90.1": { description: "DST Period 1", category: "meterInfo" },
+                "96.90.2": { description: "DST Period 2", category: "meterInfo" },
+                
+                // Events and alarms
+                "96.70": { description: "Upper Cover Opening", category: "events" },
+                "96.71": { description: "Terminal Cover Opening", category: "events" },
+                
+                // Power interruption counts
+                "96.7.0": { description: "Three-Phase Long Interruption Count", category: "powerLoss" },
+                "96.7.00": { description: "Three-Phase Short Interruption Count", category: "powerLoss" },
+                "96.7.1": { description: "L1 Phase Long Interruption Count", category: "powerLoss" },
+                "96.7.10": { description: "L1 Phase Short Interruption Count", category: "powerLoss" },
+                "96.7.2": { description: "L2 Phase Long Interruption Count", category: "powerLoss" },
+                "96.7.20": { description: "L2 Phase Short Interruption Count", category: "powerLoss" },
+                "96.7.3": { description: "L3 Phase Long Interruption Count", category: "powerLoss" },
+                "96.7.30": { description: "L3 Phase Short Interruption Count", category: "powerLoss" },
+                
+                // Warning counts
+                "96.7.4": { description: "Voltage Warning Count", category: "events" },
+                "96.7.5": { description: "Current Warning Count", category: "events" },
+                "96.7.6": { description: "Magnetic Field Warning Count", category: "events" },
+                
+                // Power interruption logs (will be parsed separately)
+                "96.77.0": { description: "Three-Phase Long Interruption Log", category: "powerLoss" },
+                "96.77.00": { description: "Three-Phase Short Interruption Log", category: "powerLoss" },
+                "96.77.1": { description: "L1 Long Interruption Log", category: "powerLoss" },
+                "96.77.10": { description: "L1 Short Interruption Log", category: "powerLoss" },
+                "96.77.2": { description: "L2 Long Interruption Log", category: "powerLoss" },
+                "96.77.20": { description: "L2 Short Interruption Log", category: "powerLoss" },
+                "96.77.3": { description: "L3 Long Interruption Log", category: "powerLoss" },
+                "96.77.30": { description: "L3 Short Interruption Log", category: "powerLoss" },
+                
+                // Warning logs
+                "96.77.4": { description: "Voltage Warning Log", category: "events" },
+                "96.77.5": { description: "Current Warning Log", category: "events" },
+                "96.77.6": { description: "Magnetic Field Warning Log", category: "events" },
+                
+                // Error/Status codes (64-bit hex codes)
+                "F.F.0": { description: "Status/Error Code 1", category: "events" },
+                "F.F.1": { description: "Status/Error Code 2", category: "events" }
+            };
+            
+            // F.F.0 bit definitions (bits 0-63)
+            const ffCodeDefinitions = {
+                0: "Clock Error (RTC)",
+                1: "Measurement IC Fault",
+                2: "Critical Measurement Error",
+                3: "RS485 Port Error",
+                4: "Meter Not Calibrated",
+                5: "Terminal Cover Open (Physical)",
+                6: "Upper Cover Open (Physical)",
+                7: "Upper Cover Opening Info Exists",
+                8: "Current Present (>20mA) Voltage Missing (<30V) L1",
+                9: "Current Present (>20mA) Voltage Missing (<30V) L2",
+                10: "Current Present (>20mA) Voltage Missing (<30V) L3",
+                11: "Magnetic Field Warning L1 (>400mT, I<20mA, Cos<0.2, V>30V)",
+                12: "Magnetic Field Warning L2 (>400mT, I<20mA, Cos<0.2, V>30V)",
+                13: "Magnetic Field Warning L3 (>400mT, I<20mA, Cos<0.2, V>30V)",
+                14: "Current>20mA but T1 Index Not Changing",
+                15: "Current>20mA but T2 Index Not Changing",
+                16: "Current>20mA but T3 Index Not Changing",
+                17: "L1 Phase Index Not Progressing (2 months)",
+                18: "L2 Phase Index Not Progressing (2 months)",
+                19: "L3 Phase Index Not Progressing (2 months)",
+                20: "L1 Phase Interruption Not Ended",
+                21: "L2 Phase Interruption Not Ended",
+                22: "L3 Phase Interruption Not Ended",
+                23: "Three-Phase Interruption Not Ended",
+                24: "Current Warning Not Ended",
+                25: "Voltage Warning Not Ended",
+                26: "Active Energy Decrease in Last 12 Months",
+                27: "Reactive Energy Decrease in Last 12 Months",
+                28: "Capacitive Energy Decrease in Last 12 Months",
+                29: "Demand Present but Index Not Progressing (2 months)",
+                30: "Total Energy vs Tariff Sum Difference > 200W",
+                31: "T4 Tariff Has Energy",
+                32: "Tariff Periods and Times Faulty",
+                33: "Tariff Change Year Different from Manufacturing Year",
+                34: "Manufacturing Year Different from Calibration Year",
+                35: "Constant Demand for 3 Months with Voltage Present",
+                36: "Both Memory Regions Failed Simultaneously",
+                37: "System Battery Low",
+                38: "RTC Battery Low",
+                39: "L1 Phase Cut More Than 20 Times in Same Hour",
+                40: "L2 Phase Cut More Than 20 Times in Same Hour",
+                41: "L3 Phase Cut More Than 20 Times in Same Hour",
+                42: "Current Warning More Than 20 Times in Same Hour",
+                43: "Voltage Warning More Than 20 Times in Same Hour",
+                44: "High Demand This Month (SF=20kW, TF=60kW)",
+                45: "L1 High Voltage >253V for 10s (Monthly)",
+                46: "L2 High Voltage >253V for 10s (Monthly)",
+                47: "L3 High Voltage >253V for 10s (Monthly)",
+                48: "L1 Low Voltage <195.5V for 10s (Monthly)",
+                49: "L2 Low Voltage <195.5V for 10s (Monthly)",
+                50: "L3 Low Voltage <195.5V for 10s (Monthly)",
+                51: "L1 High Current >110% for 60s (Monthly)",
+                52: "L2 High Current >110% for 60s (Monthly)",
+                53: "L3 High Current >110% for 60s (Monthly)"
+            };
+
+            // File upload handling
+            fileInput.addEventListener('change', function(e) {
+                if (e.target.files.length > 0) {
+                    const file = e.target.files[0];
+                    fileInfo.textContent = `Selected: ${file.name} (${formatFileSize(file.size)})`;
+                    parseBtn.disabled = false;
+                }
+            });
+
+            // Drag and drop functionality
+            uploadArea.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', function() {
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', function(e) {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                
+                if (e.dataTransfer.files.length > 0) {
+                    const file = e.dataTransfer.files[0];
+                    fileInput.files = e.dataTransfer.files;
+                    fileInfo.textContent = `Selected: ${file.name} (${formatFileSize(file.size)})`;
+                    parseBtn.disabled = false;
+                }
+            });
+
+            // Parse button click
+            parseBtn.addEventListener('click', function() {
+                if (fileInput.files.length > 0) {
+                    const file = fileInput.files[0];
+                    parseFile(file);
+                }
+            });
+
+            // Reset button click
+            resetBtn.addEventListener('click', function() {
+                resetInterface();
+            });
+
+            // Tab switching
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    
+                    // Update active tab
+                    tabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Update active content
+                    tabContents.forEach(content => content.classList.remove('active'));
+                    document.getElementById(`${tabId}Tab`).classList.add('active');
+                });
+            });
+
+            // Search functionality
+            energySearch.addEventListener('input', function() {
+                filterTable('energyData', this.value);
+            });
+            
+            demandSearch.addEventListener('input', function() {
+                filterTable('demandData', this.value);
+            });
+            
+            eventsSearch.addEventListener('input', function() {
+                filterTable('eventsData', this.value);
+            });
+            
+            powerLossSearch.addEventListener('input', function() {
+                filterTable('powerLossData', this.value);
+            });
+            
+            voltageSearch.addEventListener('input', function() {
+                filterTable('voltageData', this.value);
+            });
+            
+            rawSearch.addEventListener('input', function() {
+                filterTable('rawData', this.value);
+            });
+
+            // Export functionality
+            exportCsvBtn.addEventListener('click', function() {
+                exportToCsv();
+            });
+            
+            exportJsonBtn.addEventListener('click', function() {
+                exportToJson();
+            });
+
+            // Helper functions
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            function parseFile(file) {
+                // Reset data
+                parsedData = {
+                    meterInfo: {},
+                    energyData: [],
+                    demandData: [],
+                    eventsData: [],
+                    powerLossData: [],
+                    voltageData: [],
+                    rawData: []
+                };
+                
+                // Show progress bar
+                progressBar.style.display = 'block';
+                progress.style.width = '0%';
+                
+                // Show loading state
+                parseBtn.textContent = 'Processing...';
+                parseBtn.disabled = true;
+                
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    try {
+                        const content = e.target.result;
+                        const lines = content.split('\n');
+                        const totalLines = lines.length;
+                        
+                        // Process lines with progress updates
+                        let processedLines = 0;
+                        
+                        lines.forEach((line, index) => {
+                            if (line.trim() === '') return;
+                            
+                            processObisLine(line.trim());
+                            
+                            processedLines++;
+                            const progressPercent = (processedLines / totalLines) * 100;
+                            progress.style.width = `${progressPercent}%`;
+                        });
+                        
+                        // Update UI with parsed data
+                        updateUI();
+                        
+                        // Show success message
+                        successAlert.style.display = 'block';
+                        errorAlert.style.display = 'none';
+                        
+                        // Show data section
+                        dataSection.style.display = 'block';
+                        
+                    } catch (error) {
+                        console.error('Error parsing file:', error);
+                        showError('Error parsing file: ' + error.message);
+                    } finally {
+                        // Reset parse button
+                        parseBtn.textContent = 'Parse Data';
+                        parseBtn.disabled = false;
+                        progressBar.style.display = 'none';
+                    }
+                };
+                
+                reader.onerror = function() {
+                    showError('Error reading file');
+                    parseBtn.textContent = 'Parse Data';
+                    parseBtn.disabled = false;
+                    progressBar.style.display = 'none';
+                };
+                
+                reader.readAsText(file);
+            }
+            
+            function parseStatusCode(codeString) {
+                // F.F.0 and F.F.1 can be in binary format (64 bits of 0s and 1s) or hex format
+                codeString = codeString.replace(/[^0-9A-Fa-f]/g, '');
+                
+                let binaryString;
+                
+                // Check if it's already in binary format (only 0s and 1s, length 64)
+                if (/^[01]+$/.test(codeString) && codeString.length === 64) {
+                    binaryString = codeString;
+                } else {
+                    // It's hexadecimal - convert to binary
+                    codeString = codeString.padStart(16, '0');
+                    binaryString = '';
+                    for (let i = 0; i < codeString.length; i++) {
+                        const digit = parseInt(codeString[i], 16);
+                        binaryString += digit.toString(2).padStart(4, '0');
+                    }
+                }
+                
+                const results = [];
+                
+                // Process bits from right to left (bit 0 is rightmost)
+                // Reverse the string so index 0 is the rightmost bit
+                const reversedBits = binaryString.split('').reverse().join('');
+                
+                for (let i = 0; i < 64; i++) {
+                    const bitValue = parseInt(reversedBits[i] || '0');
+                    
+                    // Only include bits that have definitions
+                    if (ffCodeDefinitions[i]) {
+                        results.push({
+                            bit: i,
+                            description: ffCodeDefinitions[i],
+                            active: bitValue === 1
+                        });
+                    }
+                }
+                
+                return results;
+            }
+
+            function processObisLine(line) {
+                // Skip comment lines and empty lines
+                if (line.startsWith('#') || line.startsWith('/') || line.trim() === '') {
+                    return;
+                }
+                
+                // Try to extract OBIS code and value
+                // Common OBIS data formats:
+                // 1.8.0(12345.678*kWh)
+                // 1.8.0(12345.678)
+                // 96.70(23-10-15,14:30)
+                // 96.77.0*90(25-01-21,11:28;25-01-21,11:39) - Power loss log entries
+                
+                // Special handling for power loss/warning log entries with event numbers
+                // Patterns: 96.77.0, 96.77.00, 96.77.1, 96.77.10, 96.77.2, 96.77.20, 96.77.3, 96.77.30
+                // Also: 96.77.4, 96.77.5, 96.77.6 for warnings
+                const powerLogMatch = line.match(/96\.77\.(\d+)\*(\d+)\(([^;]+);([^)]+)\)/);
+                if (powerLogMatch) {
+                    const subCode = powerLogMatch[1]; // 0, 00, 1, 10, 2, 20, 3, 30, 4, 5, 6
+                    const eventNumber = powerLogMatch[2];
+                    const startDateTime = powerLogMatch[3];
+                    const endDateTime = powerLogMatch[4];
+                    
+                    // Parse start and end times
+                    const startParts = startDateTime.split(',');
+                    const endParts = endDateTime.split(',');
+                    
+                    if (startParts.length === 2 && endParts.length === 2) {
+                        const startDate = startParts[0].trim();
+                        const startTime = startParts[1].trim();
+                        const endDate = endParts[0].trim();
+                        const endTime = endParts[1].trim();
+                        
+                        // Convert to ISO format
+                        const startISO = convertToISO(startDate, startTime);
+                        const endISO = convertToISO(endDate, endTime);
+                        
+                        // Calculate duration in minutes
+                        const duration = calculateDuration(startISO, endISO);
+                        
+                        // Determine event type and phase based on subCode
+                        let description = 'Power Event';
+                        let phase = 'All Phases';
+                        let category = 'powerLoss';
+                        
+                        if (subCode === '0') {
+                            description = 'Three-Phase Long Interruption';
+                            phase = 'All Phases';
+                        } else if (subCode === '00') {
+                            description = 'Three-Phase Short Interruption';
+                            phase = 'All Phases';
+                        } else if (subCode === '1') {
+                            description = 'L1 Long Interruption';
+                            phase = 'L1';
+                        } else if (subCode === '10') {
+                            description = 'L1 Short Interruption';
+                            phase = 'L1';
+                        } else if (subCode === '2') {
+                            description = 'L2 Long Interruption';
+                            phase = 'L2';
+                        } else if (subCode === '20') {
+                            description = 'L2 Short Interruption';
+                            phase = 'L2';
+                        } else if (subCode === '3') {
+                            description = 'L3 Long Interruption';
+                            phase = 'L3';
+                        } else if (subCode === '30') {
+                            description = 'L3 Short Interruption';
+                            phase = 'L3';
+                        } else if (subCode === '4') {
+                            description = 'Voltage Warning';
+                            phase = 'All Phases';
+                            category = 'events';
+                        } else if (subCode === '5') {
+                            description = 'Current Warning';
+                            phase = 'All Phases';
+                            category = 'events';
+                        } else if (subCode === '6') {
+                            description = 'Magnetic Field Warning';
+                            phase = 'All Phases';
+                            category = 'events';
+                        }
+                        
+                        if (category === 'powerLoss') {
+                            parsedData.powerLossData.push({
+                                eventId: `#${eventNumber}`,
+                                description: description,
+                                phase: phase,
+                                startTime: startISO,
+                                endTime: endISO,
+                                duration: duration,
+                                status: 'Recorded',
+                                count: ''
+                            });
+                        } else {
+                            parsedData.eventsData.push({
+                                type: description,
+                                description: `Event #${eventNumber}`,
+                                startTime: startISO,
+                                endTime: endISO,
+                                status: 'Recorded'
+                            });
+                        }
+                        
+                        // Also add to raw data
+                        parsedData.rawData.push({
+                            code: '96.77.' + subCode + '*' + eventNumber,
+                            rawValue: `${startDateTime};${endDateTime}`,
+                            parsedValue: `Start: ${startDateTime}, End: ${endDateTime}`,
+                            unit: '',
+                            timestamp: startISO
+                        });
+                    }
+                    return;
+                }
+                
+                // Match OBIS codes - handle both numeric (1.8.0) and alphanumeric (F.F.0, F.F.1)
+                const obisMatch = line.match(/([0-9A-Fa-f]+\.[0-9A-Fa-f]+\.[0-9A-Fa-f]+(?:\.[0-9A-Fa-f]+)?)\(([^)]+)\)/);
+                if (!obisMatch) {
+                    // If no standard format, add to raw data
+                    parsedData.rawData.push({
+                        code: 'UNKNOWN',
+                        rawValue: line,
+                        parsedValue: 'N/A',
+                        unit: '',
+                        timestamp: new Date().toISOString()
+                    });
+                    return;
+                }
+                
+                const obisCode = obisMatch[1];
+                const rawValue = obisMatch[2];
+                
+                // Parse the value based on OBIS code mapping
+                const mapping = obisMappings[obisCode];
+                
+                if (mapping) {
+                    let parsedValue = rawValue;
+                    let unit = mapping.unit || '';
+                    let timestamp = new Date().toISOString();
+                    
+                    // Extract unit if present in format like "123.456*kW"
+                    const unitMatch = rawValue.match(/([^(]*)\*?([a-zA-Z]*)/);
+                    if (unitMatch) {
+                        parsedValue = unitMatch[1].trim();
+                        if (unitMatch[2]) {
+                            unit = unitMatch[2];
+                        }
+                    }
+                    
+                    // Extract timestamp if present in format like "(23-10-15,14:30)"
+                    const timestampMatch = rawValue.match(/(\d{2}-\d{2}-\d{2}),?(\d{2}:\d{2})?/);
+                    if (timestampMatch) {
+                        // Convert to ISO format (simplified)
+                        const datePart = timestampMatch[1];
+                        const timePart = timestampMatch[2] || '00:00';
+                        timestamp = `20${datePart.split('-').join('-')}T${timePart}:00Z`;
+                    }
+                    
+                    // Create data object
+                    const dataObj = {
+                        code: obisCode,
+                        description: mapping.description,
+                        value: parsedValue,
+                        unit: unit,
+                        timestamp: timestamp
+                    };
+                    
+                    // Add to appropriate category
+                    if (mapping.category === 'meterInfo' && mapping.key) {
+                        parsedData.meterInfo[mapping.key] = parsedValue;
+                    } else if (mapping.category === 'energy') {
+                        parsedData.energyData.push(dataObj);
+                    } else if (mapping.category === 'demand') {
+                        parsedData.demandData.push(dataObj);
+                    } else if (mapping.category === 'powerLoss') {
+                        // Determine phase from OBIS code
+                        let phase = 'All Phases';
+                        if (obisCode === '96.7.1') phase = 'L1';
+                        else if (obisCode === '96.7.2') phase = 'L2';
+                        else if (obisCode === '96.7.3') phase = 'L3';
+                        
+                        // Determine status based on value
+                        let status = 'Normal';
+                        if (parseInt(parsedValue) > 0) {
+                            status = 'Detected';
+                        }
+                        
+                        parsedData.powerLossData.push({
+                            eventId: obisCode,
+                            description: mapping.description,
+                            phase: phase,
+                            startTime: timestamp,
+                            duration: unit === 'min' ? parsedValue : '-',
+                            status: status,
+                            count: parsedValue
+                        });
+                    } else if (mapping.category === 'events') {
+                        // Special handling for F.F.0 and F.F.1 status codes
+                        if (obisCode === 'F.F.0' || obisCode === 'F.F.1') {
+                            const statusBits = parseStatusCode(parsedValue);
+                            statusBits.forEach(bit => {
+                                parsedData.eventsData.push({
+                                    type: `Status Flag (${obisCode})`,
+                                    description: bit.description,
+                                    startTime: timestamp,
+                                    endTime: timestamp,
+                                    status: bit.active ? 'Active' : 'Inactive'
+                                });
+                            });
+                        } else {
+                            parsedData.eventsData.push({
+                                type: mapping.description,
+                                description: `Value: ${parsedValue}`,
+                                startTime: timestamp,
+                                endTime: timestamp,
+                                status: 'Recorded'
+                            });
+                        }
+                    } else if (mapping.category === 'voltage') {
+                        // For voltage data, we need to group by parameter
+                        const existingIndex = parsedData.voltageData.findIndex(item => 
+                            item.parameter === mapping.description
+                        );
+                        
+                        if (existingIndex >= 0) {
+                            // Update existing entry with phase data
+                            if (obisCode.includes('32.7')) {
+                                parsedData.voltageData[existingIndex].l1 = parsedValue;
+                            } else if (obisCode.includes('52.7')) {
+                                parsedData.voltageData[existingIndex].l2 = parsedValue;
+                            } else if (obisCode.includes('72.7')) {
+                                parsedData.voltageData[existingIndex].l3 = parsedValue;
+                            }
+                        } else {
+                            // Create new entry
+                            const voltageObj = {
+                                parameter: mapping.description,
+                                l1: '',
+                                l2: '',
+                                l3: '',
+                                unit: unit
+                            };
+                            
+                            if (obisCode.includes('32.7')) {
+                                voltageObj.l1 = parsedValue;
+                            } else if (obisCode.includes('52.7')) {
+                                voltageObj.l2 = parsedValue;
+                            } else if (obisCode.includes('72.7')) {
+                                voltageObj.l3 = parsedValue;
+                            } else {
+                                // For non-phase specific parameters like frequency
+                                voltageObj.l1 = parsedValue;
+                                voltageObj.l2 = parsedValue;
+                                voltageObj.l3 = parsedValue;
+                            }
+                            
+                            parsedData.voltageData.push(voltageObj);
+                        }
+                    }
+                    
+                    // Also add to raw data for completeness
+                    parsedData.rawData.push({
+                        code: obisCode,
+                        rawValue: rawValue,
+                        parsedValue: parsedValue,
+                        unit: unit,
+                        timestamp: timestamp
+                    });
+                    
+                } else {
+                    // Unknown OBIS code, add to raw data
+                    parsedData.rawData.push({
+                        code: obisCode,
+                        rawValue: rawValue,
+                        parsedValue: 'Unknown code',
+                        unit: '',
+                        timestamp: new Date().toISOString()
+                    });
+                }
+            }
+
+            function updateUI() {
+                // Update meter information
+                document.getElementById('serialNumber').textContent = 
+                    parsedData.meterInfo.serialNumber || '-';
+                document.getElementById('programVersion').textContent = 
+                    parsedData.meterInfo.programVersion || '-';
+                document.getElementById('manufacturingDate').textContent = 
+                    parsedData.meterInfo.manufacturingDate || '-';
+                document.getElementById('calibrationDate').textContent = 
+                    parsedData.meterInfo.calibrationDate || '-';
+                
+                // Determine meter type based on data
+                if (parsedData.energyData.some(item => item.code.startsWith('5.8') || item.code.startsWith('6.8'))) {
+                    document.getElementById('meterType').textContent = 'Active-Reactive (Combi)';
+                } else if (parsedData.energyData.some(item => item.code.startsWith('2.8'))) {
+                    document.getElementById('meterType').textContent = 'Bidirectional';
+                } else {
+                    document.getElementById('meterType').textContent = 'Standard';
+                }
+                
+                // Count active status flags from F.F.0 and F.F.1 codes
+                const activeErrors = parsedData.eventsData.filter(item => 
+                    item.type.includes('Status Flag') && item.status === 'Active'
+                ).length;
+                
+                // Update status indicator based on active errors
+                const statusIndicator = document.querySelector('.info-value .status-indicator');
+                const statusText = document.querySelector('.info-value');
+                if (statusIndicator && activeErrors > 0) {
+                    statusIndicator.className = 'status-indicator status-error';
+                    statusText.innerHTML = `<span class="status-indicator status-error"></span> ${activeErrors} Error(s)`;
+                } else if (statusIndicator) {
+                    statusIndicator.className = 'status-indicator status-ok';
+                    statusText.innerHTML = '<span class="status-indicator status-ok"></span> Active';
+                }
+                
+                // Populate energy data table
+                populateTable('energyData', parsedData.energyData, (item) => `
+                    <td>${item.code}</td>
+                    <td>${item.description}</td>
+                    <td>${item.value}</td>
+                    <td>${item.unit}</td>
+                    <td>${formatTimestamp(item.timestamp)}</td>
+                `);
+                
+                // Populate demand data table
+                populateTable('demandData', parsedData.demandData, (item) => `
+                    <td>${item.code}</td>
+                    <td>${item.description}</td>
+                    <td>${item.value}</td>
+                    <td>${item.unit}</td>
+                    <td>${formatTimestamp(item.timestamp)}</td>
+                `);
+                
+                // Populate events data table
+                populateTable('eventsData', parsedData.eventsData, (item) => {
+                    const statusClass = item.status === 'Active' ? 'status-error' : 
+                                       item.status === 'Inactive' ? 'status-ok' : 'status-warning';
+                    return `
+                        <td>${item.type}</td>
+                        <td>${item.description}</td>
+                        <td>${formatTimestamp(item.startTime)}</td>
+                        <td>${formatTimestamp(item.endTime)}</td>
+                        <td><span class="status-indicator ${statusClass}"></span>${item.status}</td>
+                    `;
+                });
+                
+                // Populate power loss data table
+                populateTable('powerLossData', parsedData.powerLossData, (item) => `
+                    <td>${item.eventId}</td>
+                    <td>${item.description}</td>
+                    <td>${item.phase}</td>
+                    <td>${formatTimestamp(item.startTime)}</td>
+                    <td>${item.endTime ? formatTimestamp(item.endTime) : '-'}</td>
+                    <td>${item.duration} ${item.duration !== '-' ? 'min' : ''}</td>
+                    <td><span class="status-indicator ${item.status === 'Detected' || item.status === 'Recorded' ? 'status-warning' : 'status-ok'}"></span>${item.status} ${item.count ? '(' + item.count + ')' : ''}</td>
+                `);
+                
+                // Populate voltage/current data table
+                populateTable('voltageData', parsedData.voltageData, (item) => `
+                    <td>${item.parameter}</td>
+                    <td>${item.l1}</td>
+                    <td>${item.l2}</td>
+                    <td>${item.l3}</td>
+                    <td>${item.unit}</td>
+                `);
+                
+                // Populate raw data table
+                populateTable('rawData', parsedData.rawData, (item) => `
+                    <td>${item.code}</td>
+                    <td>${item.rawValue}</td>
+                    <td>${item.parsedValue}</td>
+                    <td>${item.unit}</td>
+                    <td>${formatTimestamp(item.timestamp)}</td>
+                `);
+                
+                // Update data counts
+                document.getElementById('energyCount').textContent = 
+                    `${parsedData.energyData.length} records`;
+                document.getElementById('demandCount').textContent = 
+                    `${parsedData.demandData.length} records`;
+                document.getElementById('eventsCount').textContent = 
+                    `${parsedData.eventsData.length} records`;
+                document.getElementById('voltageCount').textContent = 
+                    `${parsedData.voltageData.length} records`;
+                document.getElementById('rawCount').textContent = 
+                    `${parsedData.rawData.length} records`;
+            }
+
+            function populateTable(tableId, data, rowTemplate) {
+                const tableBody = document.getElementById(tableId);
+                tableBody.innerHTML = '';
+                
+                if (data.length === 0) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td colspan="10" style="text-align: center; color: #666;">No data available</td>`;
+                    tableBody.appendChild(row);
+                    return;
+                }
+                
+                data.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = rowTemplate(item);
+                    tableBody.appendChild(row);
+                });
+            }
+
+            function filterTable(tableId, searchText) {
+                const tableBody = document.getElementById(tableId);
+                const rows = tableBody.getElementsByTagName('tr');
+                let visibleCount = 0;
+                
+                for (let i = 0; i < rows.length; i++) {
+                    const row = rows[i];
+                    const text = row.textContent.toLowerCase();
+                    
+                    if (text.includes(searchText.toLowerCase())) {
+                        row.style.display = '';
+                        visibleCount++;
+                    } else {
+                        row.style.display = 'none';
+                    }
+                }
+                
+                // Update count display
+                const countElement = document.getElementById(tableId.replace('Data', 'Count'));
+                if (countElement) {
+                    countElement.textContent = `${visibleCount} records (filtered)`;
+                }
+            }
+
+            function formatTimestamp(timestamp) {
+                if (!timestamp) return 'N/A';
+                
+                try {
+                    const date = new Date(timestamp);
+                    return date.toLocaleString();
+                } catch (e) {
+                    return timestamp;
+                }
+            }
+            
+            function convertToISO(dateStr, timeStr) {
+                // Convert format "25-01-21" and "11:28" to ISO format
+                // Format: YY-MM-DD, HH:MM
+                const dateParts = dateStr.split('-');
+                if (dateParts.length === 3) {
+                    const year = '20' + dateParts[0];
+                    const month = dateParts[1];
+                    const day = dateParts[2];
+                    return `${year}-${month}-${day}T${timeStr}:00Z`;
+                }
+                return new Date().toISOString();
+            }
+            
+            function calculateDuration(startISO, endISO) {
+                try {
+                    const start = new Date(startISO);
+                    const end = new Date(endISO);
+                    const diffMs = end - start;
+                    const diffMins = Math.round(diffMs / 60000);
+                    return diffMins;
+                } catch (e) {
+                    return '-';
+                }
+            }
+
+            function exportToCsv() {
+                let csvContent = "OBIS Code,Description,Value,Unit,Timestamp\n";
+                
+                // Combine all data for export
+                const allData = [
+                    ...parsedData.energyData,
+                    ...parsedData.demandData,
+                    ...parsedData.rawData
+                ];
+                
+                allData.forEach(item => {
+                    csvContent += `"${item.code}","${item.description || ''}","${item.value}","${item.unit}","${item.timestamp}"\n`;
+                });
+                
+                downloadFile(csvContent, 'obis_data.csv', 'text/csv');
+            }
+
+            function exportToJson() {
+                const jsonContent = JSON.stringify(parsedData, null, 2);
+                downloadFile(jsonContent, 'obis_data.json', 'application/json');
+            }
+
+            function downloadFile(content, fileName, contentType) {
+                const blob = new Blob([content], { type: contentType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorAlert.style.display = 'block';
+                successAlert.style.display = 'none';
+            }
+
+            function resetInterface() {
+                fileInput.value = '';
+                fileInfo.textContent = 'No file selected';
+                parseBtn.disabled = true;
+                dataSection.style.display = 'none';
+                successAlert.style.display = 'none';
+                errorAlert.style.display = 'none';
+                progressBar.style.display = 'none';
+                
+                // Clear search inputs
+                energySearch.value = '';
+                demandSearch.value = '';
+                eventsSearch.value = '';
+                powerLossSearch.value = '';
+                voltageSearch.value = '';
+                rawSearch.value = '';
+                
+                // Reset data counts
+                document.getElementById('energyCount').textContent = '';
+                document.getElementById('demandCount').textContent = '';
+                document.getElementById('eventsCount').textContent = '';
+                document.getElementById('powerLossCount').textContent = '';
+                document.getElementById('voltageCount').textContent = '';
+                document.getElementById('rawCount').textContent = '';
+            }
+        });
+    </script>
+    
+    <footer>
+        <p>Shamelessly vibe-coded by Deniz</p>
+    </footer>
+</body>
+</html>
